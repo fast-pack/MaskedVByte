@@ -10,8 +10,13 @@ option(MASKEDVBYTE_BUILD_EXAMPLES "Build examples" ON)
 option(MASKEDVBYTE_BUILD_TESTS "Build tests" ON)
 
 # Library
+if (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64")
+    set(MASKEDVBYTE_DECODE_SRC src/varintdecode_neon.c)
+else()
+    set(MASKEDVBYTE_DECODE_SRC src/varintdecode.c)
+endif()
 add_library(maskedvbyte
-    src/varintdecode.c
+    ${MASKEDVBYTE_DECODE_SRC}
     src/varintencode.c
 )
 add_library(maskedvbyte::maskedvbyte ALIAS maskedvbyte)
@@ -21,6 +26,9 @@ set(MASKEDVBYTE_PUBLIC_HEADERS
     include/varintdecode.h
     include/varintencode.h
 )
+
+target_include_directories(maskedvbyte PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_sources(maskedvbyte PRIVATE src/varintdecode_tables.h)
 
 # Properties
 set_target_properties(maskedvbyte PROPERTIES
@@ -38,8 +46,8 @@ target_include_directories(maskedvbyte
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-# On x86/x86-64 the vectorized decoder needs SSE4.1. On 64-bit ARM it uses the
-# NEON baseline via include/sse_to_neon.h, which needs no extra compiler flag.
+# On x86/x86-64 the vectorized decoder needs SSE4.1. On 64-bit ARM the native
+# NEON decoder needs no extra compiler flag.
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64|AMD64|i[3-6]86|x86")
     if (CMAKE_C_COMPILER_ID MATCHES "Clang|AppleClang|GNU")
         check_c_compiler_flag("-msse4.1" HAS_SSE41_FLAG)

@@ -82,6 +82,96 @@ int main() {
 			length *= 2;
 		}
 	}
+	printf("Mixed lengths \n");
+	{
+		uint32_t seed = 1;
+		for (int k = 0; k < N; ++k) {
+			seed = seed * 1664525u + 1013904223u;
+			switch (seed % 4u) {
+			case 0:
+				datain[k] = seed & 127u;
+				break;
+			case 1:
+				datain[k] = 128u + (seed & 16383u);
+				break;
+			case 2:
+				datain[k] = 16384u + (seed & 0x1fffffu);
+				break;
+			default:
+				datain[k] = seed;
+				break;
+			}
+		}
+		size_t compsize = vbyte_encode(datain, N, compressedbuffer);
+		size_t usedbytes = masked_vbyte_decode(compressedbuffer, recovdata, N);
+		if (compsize != usedbytes) {
+			printf("[mixed] size mismatch %d %d\n", (int)compsize, (int)usedbytes);
+			return -1;
+		}
+		for (int k = 0; k < N; ++k) {
+			if (recovdata[k] != datain[k]) {
+				printf("[mixed] decode mismatch at %d\n", k);
+				return -1;
+			}
+		}
+		size_t decodedints = masked_vbyte_decode_fromcompressedsize(
+		    compressedbuffer, recovdata, compsize);
+		if (decodedints != (size_t)N) {
+			printf("[mixed] fromcompressedsize count mismatch\n");
+			return -1;
+		}
+		for (int k = 0; k < N; ++k) {
+			if (recovdata[k] != datain[k]) {
+				printf("[mixed] fromcompressedsize mismatch at %d\n", k);
+				return -1;
+			}
+		}
+
+		uint32_t prev = 0;
+		for (int k = 0; k < N; ++k) {
+			prev += 1u + (datain[k] & 255u);
+			datain[k] = prev;
+		}
+		compsize = vbyte_encode_delta(datain, N, compressedbuffer, 0);
+		usedbytes = masked_vbyte_decode_delta(compressedbuffer, recovdata, N, 0);
+		if (compsize != usedbytes) {
+			printf("[mixed delta] size mismatch\n");
+			return -1;
+		}
+		for (int k = 0; k < N; ++k) {
+			if (recovdata[k] != datain[k]) {
+				printf("[mixed delta] decode mismatch at %d\n", k);
+				return -1;
+			}
+		}
+		decodedints = masked_vbyte_decode_fromcompressedsize_delta(
+		    compressedbuffer, recovdata, compsize, 0);
+		if (decodedints != (size_t)N) {
+			printf("[mixed delta] fromcompressedsize count mismatch\n");
+			return -1;
+		}
+		for (int k = 0; k < N; ++k) {
+			if (recovdata[k] != datain[k]) {
+				printf("[mixed delta] fromcompressedsize mismatch at %d\n", k);
+				return -1;
+			}
+		}
+		for (int k = 0; k < N; k += 17) {
+			uint32_t got = masked_vbyte_select_delta(compressedbuffer, N, 0, (size_t)k);
+			if (got != datain[k]) {
+				printf("[mixed delta] select mismatch at %d\n", k);
+				return -1;
+			}
+			uint32_t found = 0;
+			int pos = masked_vbyte_search_delta(compressedbuffer, N, 0, datain[k],
+			                                    &found);
+			if (pos != k || found != datain[k]) {
+				printf("[mixed delta] search mismatch at %d\n", k);
+				return -1;
+			}
+		}
+	}
+
 	free(datain);
 	free(compressedbuffer);
 	free(recovdata);

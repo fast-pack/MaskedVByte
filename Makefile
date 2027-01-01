@@ -7,11 +7,14 @@
 # NEON baseline (incl. vqtbl/AdvSIMD) is always available, so no extra flag.
 ARCH := $(shell uname -m)
 ifneq (,$(filter $(ARCH),x86_64 amd64))
-ARCHFLAGS = -msse4.1
+    ARCHFLAGS = -msse4.1
+    DECODE_SRC = ./src/varintdecode.c
 else ifneq (,$(filter $(ARCH),arm64 aarch64))
 ARCHFLAGS =
+DECODE_SRC = ./src/varintdecode_neon.c
 else
 ARCHFLAGS = -msse4.1
+DECODE_SRC = ./src/varintdecode.c
 endif
 
 CFLAGS = -fPIC $(ARCHFLAGS) -std=c99 -O3 -Wall -Wextra -pedantic -Wshadow
@@ -29,6 +32,7 @@ install: $(OBJECTS)
 
 
 HEADERS=./include/varintdecode.h ./include/varintencode.h
+TABLEHDR=./src/varintdecode_tables.h
 
 uninstall:
 	for h in $(HEADERS) ; do rm  /usr/local/$$h; done
@@ -43,8 +47,8 @@ OBJECTS= varintdecode.o varintencode.o
 varintencode.o: ./src/varintencode.c $(HEADERS)
 	$(CC) $(CFLAGS) -c ./src/varintencode.c -Iinclude  
 
-varintdecode.o: ./src/varintdecode.c $(HEADERS)
-	$(CC) $(CFLAGS) -c ./src/varintdecode.c -Iinclude  
+varintdecode.o: $(DECODE_SRC) $(HEADERS) $(TABLEHDR)
+	$(CC) $(CFLAGS) -c $(DECODE_SRC) -Iinclude -Isrc -o varintdecode.o
 
 
 
