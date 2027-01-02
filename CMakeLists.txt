@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.15)
 
-project(MaskedVByte VERSION 0.2.0 LANGUAGES C)
+project(MaskedVByte VERSION 0.2.1 LANGUAGES C)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
