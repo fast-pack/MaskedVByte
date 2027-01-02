@@ -171,6 +171,37 @@ int main() {
 			}
 		}
 	}
+	printf("High-bit 5-byte tail values \n");
+	{
+		const uint32_t highvals[] = {0x80000000u, 0x90000001u, 0xFFFFFFFFu};
+		const size_t nvals = sizeof(highvals) / sizeof(highvals[0]);
+		size_t compsize = vbyte_encode(highvals, nvals, compressedbuffer);
+		size_t decodedints = masked_vbyte_decode_fromcompressedsize(
+		    compressedbuffer, recovdata, compsize);
+		if (decodedints != nvals) {
+			printf("[highbit] fromcompressedsize count mismatch\n");
+			return -1;
+		}
+		for (size_t k = 0; k < nvals; ++k) {
+			if (recovdata[k] != highvals[k]) {
+				printf("[highbit] fromcompressedsize mismatch at %zu\n", k);
+				return -1;
+			}
+		}
+		compsize = vbyte_encode_delta(highvals, nvals, compressedbuffer, 0);
+		decodedints = masked_vbyte_decode_fromcompressedsize_delta(
+		    compressedbuffer, recovdata, compsize, 0);
+		if (decodedints != nvals) {
+			printf("[highbit delta] fromcompressedsize count mismatch\n");
+			return -1;
+		}
+		for (size_t k = 0; k < nvals; ++k) {
+			if (recovdata[k] != highvals[k]) {
+				printf("[highbit delta] fromcompressedsize mismatch at %zu\n", k);
+				return -1;
+			}
+		}
+	}
 
 	free(datain);
 	free(compressedbuffer);
