@@ -608,11 +608,11 @@ size_t masked_vbyte_decode_fromcompressedsize(const uint8_t* in, uint32_t* out,
 		for (uint32_t v = 0; consumed < inputsize; shift += 7) {
 			uint8_t c = in[consumed++];
 			if ((c & 128) == 0) {
-				out[0] = v + (c << shift);
+				out[0] = v + ((uint32_t)c << shift);
 				++out;
 				break;
 			} else {
-				v += (c & 127) << shift;
+				v += (uint32_t)(c & 127) << shift;
 			}
 		}
 	}
@@ -995,12 +995,12 @@ size_t masked_vbyte_decode_fromcompressedsize_delta(const uint8_t* in, uint32_t*
 		for (uint32_t v = 0; consumed < inputsize; shift += 7) {
 			uint8_t c = in[consumed++];
 			if ((c & 128) == 0) {
-				uint32_t delta = v + (c << shift);
+				uint32_t delta = v + ((uint32_t)c << shift);
 				prev += delta;
 				*out++ = prev;
 				break;
 			} else {
-				v += (c & 127) << shift;
+				v += (uint32_t)(c & 127) << shift;
 			}
 		}
 	}
